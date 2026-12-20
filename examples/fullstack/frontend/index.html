@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>本地全栈示例</title>
+<style>body{font:18px "Microsoft YaHei UI";display:grid;place-content:center;text-align:center;min-height:96vh;background:#f3f4ff;color:#222642}
+small{color:#634ddb}button{font:inherit;border:0;border-radius:12px;color:white;background:#614adb;padding:12px 28px;cursor:pointer}</style>
+<main><small id="database">EasyPack · FastAPI</small>
+<h1 id="result">正在连接本地服务…</h1>
+<button onclick="add()">再记录一次</button><p>退出后重新打开，计数会保留。</p></main>
+<script>
+async function add(){
+ const el=document.getElementById('result')
+ try {
+ const response=await fetch('/api/count',{method:'POST'})
+ if(!response.ok) throw Error(response.status)
+ const value = await response.json()
+ document.getElementById('database').textContent='EasyPack · FastAPI + '+value.engine
+ el.textContent='已记录 '+value.count+' 次'
+ } catch(e){el.textContent='连接失败 '+e}
+}
+add()
+</script></html>
