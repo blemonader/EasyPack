@@ -4,10 +4,26 @@ Set-Location (Split-Path $PSScriptRoot)
 New-Item -ItemType Directory -Force tools/web | Out-Null
 $nsis = 'tools/nsis-3.13'
 if (!(Test-Path "$nsis/Bin/makensis.exe")) {
-    Invoke-WebRequest 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip' -OutFile tools/nsis.zip
-    if ((Get-FileHash tools/nsis.zip).Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') {
-        throw 'NSIS checksum failed'
+    $expected = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
+    $archive = 'tools/nsis.zip'
+    $verified = (Test-Path -LiteralPath $archive -PathType Leaf) -and
+        ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -eq $expected)
+    $path = 'project/nsis/NSIS%203/3.13/nsis-3.13.zip'
+    $mirrors = @('downloads.sourceforge.net', 'pilotfiber.dl.sourceforge.net',
+                 'netix.dl.sourceforge.net', 'phoenixnap.dl.sourceforge.net',
+                 'master.dl.sourceforge.net')
+    foreach ($mirror in $mirrors) {
+        if ($verified) {break}
+        try {
+            Write-Host "Downloading NSIS 3.13 from $mirror"
+            Invoke-WebRequest -Uri "https://$mirror/$path" -OutFile $archive -TimeoutSec 35 -UserAgent 'EasyPack/0.5.0'
+            $verified = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -eq $expected
+            if (!$verified) {Write-Warning "Unexpected NSIS checksum from $mirror. Trying another mirror."}
+        } catch {
+            Write-Warning "NSIS download failed from $mirror. Trying another mirror."
+        }
     }
+    if (!$verified) {throw "Cannot obtain verified NSIS 3.13. Place the official ZIP at $archive (SHA256 $expected)."}
     Expand-Archive tools/nsis.zip tools -Force
 }
 if (!$WebSdk) {
